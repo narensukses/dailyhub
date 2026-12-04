@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d11" id="theme-color-meta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>DailyHub — Personal Tracker & Pengingat</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            darkbg: '#0b0d11',
+            darkcard: '#14171f',
+            darkborder: '#232834',
+            darkhover: '#1c212c',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+    /* Prevent mobile auto-zoom on inputs */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.18s ease-out forwards; }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast { animation: spinSlow 0.8s linear infinite; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-darkbg dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500/30">
+
+  <!-- =========================================================
+       APP SHELL: DESKTOP SIDEBAR + MAIN CONTENT + MOBILE NAV
+       ========================================================= -->
+  <div id="app-shell" class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- ==================== DESKTOP SIDEBAR (MacBook) ==================== -->
+    <aside id="desktop-sidebar" class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white dark:bg-darkcard border-r border-slate-200 dark:border-darkborder z-30">
+      <div class="p-5 flex items-center gap-3 border-b border-slate-100 dark:border-darkborder">
+        <div class="w-9 h-9 rounded-2xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/30">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight leading-none">DailyHub</h1>
+          <p class="text-[11px] text-slate-400 mt-1 font-medium">Personal Tracker</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1.5">
+        <button onclick="switchTab('home')" data-tab="home" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Ringkasan</span>
+        </button>
+        <button onclick="switchTab('tugas')" data-tab="tugas" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          <span>Tugas & Pengingat</span>
+        </button>
+        <button onclick="switchTab('utang')" data-tab="utang" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span>Catatan Utang</span>
+        </button>
+        <button onclick="switchTab('rutinitas')" data-tab="rutinitas" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Rutinitas Harian</span>
+        </button>
+        <button onclick="switchTab('wishlist')" data-tab="wishlist" class="sidebar-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+          <span>Wishlist Fashion</span>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-slate-100 dark:border-darkborder space-y-1.5">
+        <button onclick="toggleWidgetMode(true)" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkhover transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          Pratinjau Mode Widget
+        </button>
+        <button onclick="openSettingsModal()" class="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-darkhover transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+          Pengaturan & Google Sheets
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== RIGHT COLUMN (TOPBAR + CONTENT) ==================== -->
+    <div id="main-column" class="flex-1 flex flex-col md:pl-64 min-h-screen">
+
+      <!-- TOP HEADER -->
+      <header id="main-header" class="sticky top-0 z-20 bg-slate-50/90 dark:bg-darkbg/90 backdrop-blur-md border-b border-slate-200/80 dark:border-darkborder px-4 md:px-6 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="md:hidden w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white shrink-0 shadow-sm shadow-indigo-600/30">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="md:hidden text-base font-extrabold tracking-tight leading-tight">DailyHub</h1>
+            <p id="header-date" class="text-xs md:text-sm font-semibold text-slate-500 dark:text-slate-400 truncate"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <!-- Live Sync Status Pill -->
+          <div id="sync-status-pill"></div>
+
+          <!-- Manual Sync Button -->
+          <button onclick="pullFromSheets(true)" id="sync-btn" title="Sinkronkan sekarang" class="p-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 active:scale-95 transition">
+            <svg id="sync-btn-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+
+          <!-- Mobile Settings Button -->
+          <button onclick="openSettingsModal()" title="Pengaturan" class="md:hidden p-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-600 dark:text-slate-300 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- IN-APP URGENT DEADLINE BANNER -->
+      <div id="urgent-banner" class="hidden px-4 md:px-6 pt-3"></div>
+
+      <!-- MAIN TAB CONTENT -->
+      <main id="main-content" class="flex-1 w-full max-w-4xl mx-auto px-4 md:px-6 pt-4 pb-24 md:pb-10 space-y-5">
+        <!-- Rendered dynamically -->
+      </main>
+    </div>
+
+    <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+    <nav id="bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-darkcard/95 backdrop-blur-md border-t border-slate-200 dark:border-darkborder px-1.5 py-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div class="grid grid-cols-5 gap-1">
+        <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span class="text-[10px] font-semibold">Ringkasan</span>
+        </button>
+        <button onclick="switchTab('tugas')" data-tab="tugas" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+          <span class="text-[10px] font-semibold">Tugas</span>
+        </button>
+        <button onclick="switchTab('utang')" data-tab="utang" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span class="text-[10px] font-semibold">Utang</span>
+        </button>
+        <button onclick="switchTab('rutinitas')" data-tab="rutinitas" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="text-[10px] font-semibold">Rutinitas</span>
+        </button>
+        <button onclick="switchTab('wishlist')" data-tab="wishlist" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition active:scale-95">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+          <span class="text-[10px] font-semibold">Wishlist</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       WIDGET MODE CONTAINER (?widget=true)
+       ========================================================= -->
+  <div id="widget-container" class="hidden min-h-screen p-3 space-y-2.5 bg-slate-50 dark:bg-darkbg max-w-md mx-auto">
+    <!-- Compact widget dashboard rendered here -->
+  </div>
+
+  <!-- =========================================================
+       MODAL OVERLAY
+       ========================================================= -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target === this) closeModal()">
+    <div id="modal-box" class="w-full max-w-lg bg-white dark:bg-darkcard border-t sm:border border-slate-200 dark:border-darkborder rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto shadow-2xl animate-fade-up">
+      <!-- Modal content injected here -->
+    </div>
+  </div>
+
+  <!-- =========================================================
+       TOAST CONTAINER
+       ========================================================= -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-md space-y-2 pointer-events-none"></div>
+
+  <!-- =========================================================
+       APPLICATION JAVASCRIPT
+       ========================================================= -->
+  <script>
+    // =========================================================
+    // 1. CONSTANTS, KEYS & STATE
+    // =========================================================
+    const DATA_KEY = 'dailyhub_cache_v2';
+    const GAS_URL_KEY = 'dailyhub_gas_url';
+    const THEME_KEY = 'dailyhub_theme';
+    const NOTIF_KEY = 'dailyhub_notif_enabled';
+
+    let currentTab = 'home';
+    let isWidgetMode = false;
+    let syncState = 'local'; // 'local' | 'syncing' | 'synced' | 'error'
+    let lastPullTime = 0;
+
+    // UI Filters
+    let tugasFilter = 'Belum';       // 'Semua' | 'Belum' | 'Selesai'
+    let utangFilter = 'Belum Lunas'; // 'Semua' | 'Belum Lunas' | 'Lunas'
+    let wishlistCatFilter = 'Semua';
+    let wishlistStatusFilter = 'Diincar'; // 'Semua' | 'Diincar' | 'Terbeli'
+
+    // Track already-notified task IDs in this session
+    const notifiedTaskIds = new Set();
+
+    function getTodayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getSampleData() {
+      const today = getTodayStr(0);
+      const tomorrow = getTodayStr(1);
+      return {
+        tugas: [
+          {
+            id: 'T-' + (Date.now() - 3000),
+            judul: 'Kumpulin tugas makalah & revisi bab 2',
+            deadline: `${tomorrow} 23:59`,
+            prioritas: 'Tinggi',
+            catatan: 'Cek ulang daftar pustaka',
+            status: 'Belum'
+          },
+          {
+            id: 'T-' + (Date.now() - 2000),
+            judul: 'Servis rutin motor & ganti oli',
+            deadline: `${getTodayStr(3)} 10:00`,
+            prioritas: 'Sedang',
+            catatan: 'Sekalian cek tekanan ban',
+            status: 'Belum'
+          }
+        ],
+        utang: [
+          {
+            id: 'U-' + (Date.now() - 2500),
+            nama: 'Bima',
+            nominal: 45000,
+            tanggal: today,
+            catatan: 'Bayarin makan ayam geprek + es teh',
+            status: 'Belum Lunas'
+          },
+          {
+            id: 'U-' + (Date.now() - 1500),
+            nama: 'Raka',
+            nominal: 120000,
+            tanggal: getTodayStr(-2),
+            catatan: 'Patungan sewa lapangan futsal',
+            status: 'Belum Lunas'
+          }
+        ],
+        rutinitas: [
+          {
+            id: 'R-' + (Date.now() - 1000),
+            kegiatan: 'Minum air putih minimal 2L',
+            waktu: 'Pagi',
+            selesaiHariIni: 'Ya',
+            terakhirSelesai: today
+          },
+          {
+            id: 'R-' + (Date.now() - 900),
+            kegiatan: 'Olahraga / push-up 15 menit',
+            waktu: 'Sore',
+            selesaiHariIni: 'Tidak',
+            terakhirSelesai: ''
+          },
+          {
+            id: 'R-' + (Date.now() - 800),
+            kegiatan: 'Belajar / baca materi 30 menit',
+            waktu: 'Malam',
+            selesaiHariIni: 'Tidak',
+            terakhirSelesai: ''
+          }
+        ],
+        wishlist: [
+          {
+            id: 'W-' + (Date.now() - 700),
+            namaBarang: 'Jaket Workwear Canvas Navy',
+            kategori: 'Jaket',
+            harga: 285000,
+            toko: 'TikTok Shop',
+            link: 'https://www.tiktok.com/',
+            catatan: 'Size L, warna navy atau hitam',
+            status: 'Diincar'
+          },
+          {
+            id: 'W-' + (Date.now() - 600),
+            namaBarang: 'Boxy Tee Heavyweight 240gsm',
+            kategori: 'Baju',
+            harga: 115000,
+            toko: 'Shopee',
+            link: 'https://shopee.co.id/',
+            catatan: 'Size M, warna washed grey',
+            status: 'Diincar'
+          },
+          {
+            id: 'W-' + (Date.now() - 500),
+            namaBarang: 'Celana Cargo Baggy Olive',
+            kategori: 'Celana',
+            harga: 175000,
+            toko: 'Tokopedia',
+            link: 'https://www.tokopedia.com/',
+            catatan: 'Size 32, bahan katun twill',
+            status: 'Diincar'
+          }
+        ]
+      };
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(DATA_KEY);
+        if (!raw) {
+          const sample = getSampleData();
+          localStorage.setItem(DATA_KEY, JSON.stringify(sample));
+          return sample;
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          tugas: Array.isArray(parsed.tugas) ? parsed.tugas : [],
+          utang: Array.isArray(parsed.utang) ? parsed.utang : [],
+          rutinitas: Array.isArray(parsed.rutinitas) ? parsed.rutinitas : [],
+          wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : []
+        };
+      } catch (e) {
+        return getSampleData();
+      }
+    }
+
+    let db = loadLocalData();
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(DATA_KEY, JSON.stringify(db));
+      } catch (e) {
+        showToast('Gagal menyimpan cache lokal.', 'error');
+      }
+    }
+
+    function getGasUrl() {
+      return (localStorage.getItem(GAS_URL_KEY) || '').trim();
+    }
+
+    // =========================================================
+    // 2. TWO-WAY GOOGLE SHEETS SYNC ENGINE (NO CORS PREFLIGHT)
+    // =========================================================
+    function setSyncState(newState) {
+      syncState = newState;
+      renderSyncPill();
+      if (isWidgetMode) renderWidgetMode();
+    }
+
+    function renderSyncPill() {
+      const el = document.getElementById('sync-status-pill');
+      const icon = document.getElementById('sync-btn-icon');
+      if (!el) return;
+
+      if (icon) {
+        if (syncState === 'syncing') icon.classList.add('animate-spin-fast');
+        else icon.classList.remove('animate-spin-fast');
+      }
+
+      if (syncState === 'synced') {
+        el.innerHTML = `<button onclick="pullFromSheets(true)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Tersinkron
+        </button>`;
+      } else if (syncState === 'syncing') {
+        el.innerHTML = `<span class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-[11px] font-bold">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Menyinkronkan...
+        </span>`;
+      } else if (syncState === 'error') {
+        el.innerHTML = `<button onclick="pullFromSheets(true)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-[11px] font-bold">
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span> Gagal Sync ↻
+        </button>`;
+      } else {
+        el.innerHTML = `<button onclick="openSettingsModal()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-200/80 dark:bg-darkcard border border-slate-300 dark:border-darkborder text-slate-600 dark:text-slate-300 text-[11px] font-bold hover:border-indigo-500 transition">
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span> Mode Lokal
+        </button>`;
+      }
+    }
+
+    async function pullFromSheets(manual = false) {
+      const url = getGasUrl();
+      if (!url) {
+        setSyncState('local');
+        if (manual) openSettingsModal();
+        return false;
+      }
+
+      const now = Date.now();
+      if (!manual && now - lastPullTime < 20000) return false;
+      lastPullTime = now;
+
+      setSyncState('syncing');
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (!json || !json.ok || !json.data) throw new Error(json?.error || 'Format respons tidak valid');
+
+        db = {
+          tugas: Array.isArray(json.data.tugas) ? json.data.tugas : [],
+          utang: Array.isArray(json.data.utang) ? json.data.utang : [],
+          rutinitas: Array.isArray(json.data.rutinitas) ? json.data.rutinitas : [],
+          wishlist: Array.isArray(json.data.wishlist) ? json.data.wishlist : []
+        };
+        saveLocalData();
+        setSyncState('synced');
+        renderCurrentView();
+        checkUrgentTasks();
+        if (manual) showToast('Data berhasil disinkronkan dari Google Sheets!', 'success');
+        return true;
+      } catch (err) {
+        console.error('Pull error:', err);
+        setSyncState('error');
+        if (manual) showToast('Gagal menarik data dari Google Sheets. Cek URL & izin deploy.', 'error');
+        return false;
+      }
+    }
+
+    async function pushUpsert(sheet, item) {
+      const url = getGasUrl();
+      if (!url) {
+        setSyncState('local');
+        return;
+      }
+      setSyncState('syncing');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'upsert', sheet, item })
+        });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error(json?.error || 'Gagal simpan');
+        setSyncState('synced');
+      } catch (err) {
+        console.error('Push upsert error:', err);
+        setSyncState('error');
+        showToast('Tersimpan di lokal, tapi gagal kirim ke Sheets.', 'error');
+      }
+    }
+
+    async function pushDelete(sheet, id) {
+      const url = getGasUrl();
+      if (!url) {
+        setSyncState('local');
+        return;
+      }
+      setSyncState('syncing');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'delete', sheet, id })
+        });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error(json?.error || 'Gagal hapus');
+        setSyncState('synced');
+      } catch (err) {
+        console.error('Push delete error:', err);
+        setSyncState('error');
+        showToast('Dihapus di lokal, tapi gagal hapus di Sheets.', 'error');
+      }
+    }
+
+    async function pushSyncAll() {
+      const url = getGasUrl();
+      if (!url) {
+        showToast('Masukkan & simpan URL Google Apps Script terlebih dahulu.', 'error');
+        return;
+      }
+      setSyncState('syncing');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'syncAll', data: db })
+        });
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error(json?.error || 'Gagal syncAll');
+        setSyncState('synced');
+        showToast('Semua data lokal berhasil dikirim ke Google Sheets!', 'success');
+      } catch (err) {
+        console.error('SyncAll error:', err);
+        setSyncState('error');
+        showToast('Gagal mengirim semua data ke Google Sheets.', 'error');
+      }
+    }
+
+    // Auto-pull when browser tab becomes visible (throttled 20s)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && getGasUrl()) {
+        pullFromSheets(false);
+      }
+    });
+
+    // =========================================================
+    // 3. HELPERS & FORMATTERS
+    // =========================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatRupiah(num) {
+      const n = Number(num) || 0;
+      return 'Rp ' + n.toLocaleString('id-ID');
+    }
+
+    function formatDateIndo(dateObj = new Date()) {
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${days[dateObj.getDay()]}, ${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+    }
+
+    function parseDeadline(str) {
+      if (!str) return null;
+      // Supports "YYYY-MM-DD HH:mm" or ISO
+      const normalized = String(str).trim().replace(' ', 'T');
+      const d = new Date(normalized);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function toDatetimeLocalValue(deadlineStr) {
+      if (!deadlineStr) return '';
+      return String(deadlineStr).trim().replace(' ', 'T').slice(0, 16);
+    }
+
+    function fromDatetimeLocalValue(val) {
+      if (!val) return '';
+      return String(val).trim().replace('T', ' ').slice(0, 16);
+    }
+
+    function getDeadlineBadge(deadlineStr, status) {
+      if (status === 'Selesai') {
+        return { text: 'Selesai', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20', urgent: false };
+      }
+      const target = parseDeadline(deadlineStr);
+      if (!target) {
+        return { text: 'Tanpa deadline', cls: 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-500/20', urgent: false };
+      }
+      const now = new Date();
+      const diffMs = target - now;
+      const diffHours = diffMs / (1000 * 60 * 60);
+
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const targetStart = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+      const dayDiff = Math.round((targetStart - todayStart) / (1000 * 60 * 60 * 24));
+
+      if (diffMs < 0) {
+        return { text: 'Terlewat', cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30', urgent: true };
+      }
+      if (diffHours <= 3) {
+        return { text: `${Math.max(1, Math.ceil(diffHours))} jam lagi`, cls: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30', urgent: true };
+      }
+      if (dayDiff === 0) {
+        return { text: 'Hari ini', cls: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30', urgent: true };
+      }
+      if (dayDiff === 1) {
+        return { text: 'Besok', cls: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30', urgent: false };
+      }
+      return { text: `${dayDiff} hari lagi`, cls: 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20', urgent: false };
+    }
+
+    function isRutinitasDoneToday(r) {
+      return r.selesaiHariIni === 'Ya' && r.terakhirSelesai === getTodayStr(0);
+    }
+
+    function detectTokoFromUrl(url) {
+      const u = (url || '').toLowerCase();
+      if (u.includes('shopee') || u.includes('shp.ee')) return 'Shopee';
+      if (u.includes('tokopedia')) return 'Tokopedia';
+      if (u.includes('tiktok')) return 'TikTok Shop';
+      return 'Lainnya';
+    }
+
+    function getTokoBadgeClass(toko) {
+      if (toko === 'Shopee') return 'bg-orange-500 text-white';
+      if (toko === 'Tokopedia') return 'bg-emerald-600 text-white';
+      if (toko === 'TikTok Shop') return 'bg-zinc-900 text-pink-400 border border-pink-500/40';
+      return 'bg-slate-600 text-white';
+    }
+
+    function copyText(text, msg = 'Berhasil disalin!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg, 'success');
+      } catch (e) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(msg, 'success')).catch(() => showToast('Gagal menyalin.', 'error'));
+        }
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 dark:bg-indigo-600 text-white'
+      };
+      el.className = `${cls[type] || cls.info} px-4 py-3 rounded-2xl shadow-xl text-sm font-medium pointer-events-auto animate-fade-up`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    // =========================================================
+    // 4. BROWSER NOTIFICATIONS & IN-APP ALERT BANNER
+    // =========================================================
+    function checkUrgentTasks() {
+      const now = new Date();
+      const urgentTasks = db.tugas.filter(t => {
+        if (t.status === 'Selesai') return false;
+        const d = parseDeadline(t.deadline);
+        if (!d) return false;
+        const diffHours = (d - now) / (1000 * 60 * 60);
+        return diffHours <= 24; // overdue or due within 24h
+      });
+
+      const banner = document.getElementById('urgent-banner');
+      if (banner && !isWidgetMode) {
+        if (urgentTasks.length > 0) {
+          banner.classList.remove('hidden');
+          banner.innerHTML = `
+            <div class="max-w-4xl mx-auto p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-semibold min-w-0">
+                <span>⏰</span>
+                <span class="truncate">${urgentTasks.length} tugas mendekati / melewati deadline: <strong>${escapeHtml(urgentTasks[0].judul)}</strong></span>
+              </div>
+              <button onclick="switchTab('tugas')" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold shrink-0">Cek</button>
+            </div>
+          `;
+        } else {
+          banner.classList.add('hidden');
+          banner.innerHTML = '';
+        }
+      }
+
+      // Browser Notification API for tasks due within 2 hours
+      const notifEnabled = localStorage.getItem(NOTIF_KEY) === 'true';
+      if (notifEnabled && 'Notification' in window && Notification.permission === 'granted') {
+        urgentTasks.forEach(t => {
+          const d = parseDeadline(t.deadline);
+          const diffHours = (d - now) / (1000 * 60 * 60);
+          if (diffHours <= 2 && diffHours >= -1 && !notifiedTaskIds.has(t.id)) {
+            notifiedTaskIds.add(t.id);
+            try {
+              new Notification('DailyHub — Pengingat Tugas', {
+                body: `${t.judul} (${t.deadline})`
+              });
+            } catch (e) {}
+          }
+        });
+      }
+    }
+
+    setInterval(checkUrgentTasks, 60000);
+
+    // =========================================================
+    // 5. THEME & NAVIGATION
+    // =========================================================
+    function applyTheme() {
+      const theme = localStorage.getItem(THEME_KEY) || 'dark';
+      const html = document.documentElement;
+      const meta = document.getElementById('theme-color-meta');
+      if (theme === 'dark') {
+        html.classList.add('dark');
+        meta.setAttribute('content', '#0b0d11');
+      } else {
+        html.classList.remove('dark');
+        meta.setAttribute('content', '#f8fafc');
+      }
+    }
+
+    function toggleTheme() {
+      const curr = localStorage.getItem(THEME_KEY) || 'dark';
+      localStorage.setItem(THEME_KEY, curr === 'dark' ? 'light' : 'dark');
+      applyTheme();
+      if (!document.getElementById('modal-overlay').classList.contains('hidden')) {
+        openSettingsModal();
+      }
+    }
+
+    function toggleWidgetMode(enable) {
+      isWidgetMode = enable;
+      const shell = document.getElementById('app-shell');
+      const widget = document.getElementById('widget-container');
+      if (enable) {
+        shell.classList.add('hidden');
+        widget.classList.remove('hidden');
+        renderWidgetMode();
+      } else {
+        shell.classList.remove('hidden');
+        widget.classList.add('hidden');
+        renderCurrentView();
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      updateNavStyles();
+      renderCurrentView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavStyles() {
+      document.querySelectorAll('.nav-btn, .sidebar-btn').forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        if (active) {
+          btn.classList.add('text-indigo-600', 'dark:text-indigo-400', 'bg-indigo-50', 'dark:bg-indigo-500/10');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+        } else {
+          btn.classList.remove('text-indigo-600', 'dark:text-indigo-400', 'bg-indigo-50', 'dark:bg-indigo-500/10');
+          btn.classList.add('text-slate-500', 'dark:text-slate-400');
+        }
+      });
+    }
+
+    function renderCurrentView() {
+      if (isWidgetMode) {
+        renderWidgetMode();
+        return;
+      }
+      const main = document.getElementById('main-content');
+      if (currentTab === 'home') main.innerHTML = renderHomeTab();
+      else if (currentTab === 'tugas') main.innerHTML = renderTugasTab();
+      else if (currentTab === 'utang') main.innerHTML = renderUtangTab();
+      else if (currentTab === 'rutinitas') main.innerHTML = renderRutinitasTab();
+      else if (currentTab === 'wishlist') main.innerHTML = renderWishlistTab();
+    }
+
+    // =========================================================
+    // 6. TAB: RINGKASAN (HOME)
+    // =========================================================
+    function renderHomeTab() {
+      const activeTugas = db.tugas
+        .filter(t => t.status !== 'Selesai')
+        .sort((a, b) => (parseDeadline(a.deadline) || 9e15) - (parseDeadline(b.deadline) || 9e15));
+      const unpaidUtang = db.utang.filter(u => u.status !== 'Lunas');
+      const totalUtang = unpaidUtang.reduce((s, u) => s + (Number(u.nominal) || 0), 0);
+      const totalRut = db.rutinitas.length;
+      const doneRut = db.rutinitas.filter(isRutinitasDoneToday).length;
+      const pctRut = totalRut ? Math.round((doneRut / totalRut) * 100) : 0;
+      const diincar = db.wishlist.filter(w => w.status !== 'Terbeli');
+      const totalWish = diincar.reduce((s, w) => s + (Number(w.harga) || 0), 0);
+
+      return `
+        <!-- Summary Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-fade-up">
+          <button onclick="switchTab('tugas')" class="text-left p-4 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-indigo-500/50 transition active:scale-[0.98]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Tugas Belum</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+            </div>
+            <div class="text-2xl font-extrabold">${activeTugas.length}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Perlu diselesaikan</div>
+          </button>
+
+          <button onclick="switchTab('utang')" class="text-left p-4 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-emerald-500/50 transition active:scale-[0.98]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Piutang Aktif</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            </div>
+            <div class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 truncate">${formatRupiah(totalUtang)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${unpaidUtang.length} orang belum lunas</div>
+          </button>
+
+          <button onclick="switchTab('rutinitas')" class="text-left p-4 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-amber-500/50 transition active:scale-[0.98]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Rutinitas</span>
+              <span class="text-xs font-extrabold text-amber-500">${pctRut}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden my-2">
+              <div class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:${pctRut}%"></div>
+            </div>
+            <div class="text-[11px] text-slate-400">${doneRut}/${totalRut} selesai hari ini</div>
+          </button>
+
+          <button onclick="switchTab('wishlist')" class="text-left p-4 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder hover:border-pink-500/50 transition active:scale-[0.98]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Wishlist Diincar</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pink-500"></span>
+            </div>
+            <div class="text-lg font-extrabold truncate">${formatRupiah(totalWish)}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${diincar.length} item fashion</div>
+          </button>
+        </section>
+
+        <!-- Quick Actions -->
+        <section class="flex flex-wrap gap-2 animate-fade-up">
+          <button onclick="openTugasModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition">+ Tugas Baru</button>
+          <button onclick="openUtangModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold active:scale-95 transition">+ Catat Utang</button>
+          <button onclick="openWishlistModal()" class="px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold active:scale-95 transition">+ Link Wishlist</button>
+        </section>
+
+        <!-- Two-Column Preview on Desktop -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-fade-up">
+          <!-- Tugas Terdekat -->
+          <section class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold">Tugas Terdekat</h2>
+              <button onclick="switchTab('tugas')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Lihat semua →</button>
+            </div>
+            ${activeTugas.length === 0 ? `
+              <p class="text-xs text-slate-400 py-4 text-center">Semua tugas sudah beres! 🎉</p>
+            ` : activeTugas.slice(0, 4).map(t => {
+              const badge = getDeadlineBadge(t.deadline, t.status);
+              return `
+                <div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-darkbg/60 border border-slate-100 dark:border-darkborder">
+                  <button onclick="toggleTugasStatus('${t.id}')" class="w-5 h-5 rounded-md border border-slate-300 dark:border-slate-600 hover:border-indigo-500 shrink-0"></button>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold truncate">${escapeHtml(t.judul)}</p>
+                    <p class="text-[11px] text-slate-400">${escapeHtml(t.deadline || 'Tanpa deadline')}</p>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badge.cls}">${badge.text}</span>
+                </div>
+              `;
+            }).join('')}
+          </section>
+
+          <!-- Rutinitas Hari Ini -->
+          <section class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold">Checklist Rutinitas Hari Ini</h2>
+              <button onclick="switchTab('rutinitas')" class="text-xs font-semibold text-amber-500">Kelola →</button>
+            </div>
+            ${db.rutinitas.length === 0 ? `
+              <p class="text-xs text-slate-400 py-4 text-center">Belum ada rutinitas harian.</p>
+            ` : db.rutinitas.slice(0, 5).map(r => {
+              const done = isRutinitasDoneToday(r);
+              return `
+                <button onclick="toggleRutinitas('${r.id}')" class="w-full flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-darkbg/60 border border-slate-100 dark:border-darkborder text-left active:scale-[0.99] transition">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${done ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300 dark:border-slate-600'}">
+                      ${done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                    </span>
+                    <span class="text-sm font-medium truncate ${done ? 'line-through text-slate-400' : ''}">${escapeHtml(r.kegiatan)}</span>
+                  </div>
+                  <span class="text-[11px] font-semibold text-slate-400 shrink-0">${escapeHtml(r.waktu)}</span>
+                </button>
+              `;
+            }).join('')}
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 7. TAB: TUGAS & PENGINGAT
+    // =========================================================
+    function renderTugasTab() {
+      let list = [...db.tugas];
+      if (tugasFilter !== 'Semua') list = list.filter(t => t.status === tugasFilter);
+      list.sort((a, b) => (a.status === 'Selesai' ? 1 : 0) - (b.status === 'Selesai' ? 1 : 0) || ((parseDeadline(a.deadline) || 9e15) - (parseDeadline(b.deadline) || 9e15)));
+
+      const prioCls = {
+        'Tinggi': 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+        'Sedang': 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+        'Rendah': 'bg-sky-500/15 text-sky-600 dark:text-sky-400'
+      };
+
+      return `
+        <div class="flex items-center justify-between animate-fade-up">
+          <div>
+            <h2 class="text-lg font-extrabold">Tugas & Pengingat</h2>
+            <p class="text-xs text-slate-400">Sinkron otomatis dengan tab "Tugas" di Sheets</p>
+          </div>
+          <button onclick="openTugasModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm active:scale-95 transition">+ Tambah</button>
+        </div>
+
+        <div class="flex gap-2">
+          ${['Belum', 'Semua', 'Selesai'].map(f => `
+            <button onclick="tugasFilter='${f}'; renderCurrentView();" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${tugasFilter === f ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-500 dark:text-slate-400'}">${f}</button>
+          `).join('')}
+        </div>
+
+        <div class="space-y-3 animate-fade-up">
+          ${list.length === 0 ? `
+            <div class="p-8 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-center text-sm text-slate-400">
+              Tidak ada tugas di filter "${tugasFilter}".
+            </div>
+          ` : list.map(t => {
+            const done = t.status === 'Selesai';
+            const badge = getDeadlineBadge(t.deadline, t.status);
+            return `
+              <div class="p-4 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-2.5 ${done ? 'opacity-65' : ''}">
+                <div class="flex items-start gap-3">
+                  <button onclick="toggleTugasStatus('${t.id}')" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600'}">
+                    ${done ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </button>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold leading-snug ${done ? 'line-through text-slate-400' : ''}">${escapeHtml(t.judul)}</p>
+                    ${t.catatan ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(t.catatan)}</p>` : ''}
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${prioCls[t.prioritas] || ''}">${escapeHtml(t.prioritas)}</span>
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg border ${badge.cls}">${badge.text}</span>
+                      ${t.deadline ? `<span class="text-[11px] text-slate-400 font-medium">⏰ ${escapeHtml(t.deadline)}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="openTugasModal('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-500" title="Edit">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <button onclick="deleteTugas('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500" title="Hapus">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openTugasModal(editId = null) {
+      const item = editId ? db.tugas.find(t => t.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-extrabold">${item ? 'Edit Tugas' : 'Tambah Tugas Baru'}</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-darkbg text-slate-500">✕</button>
+        </div>
+        <form onsubmit="saveTugas(event, '${editId || ''}')" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Judul Tugas</label>
+            <input id="f-tugas-judul" type="text" required value="${escapeHtml(item?.judul || '')}" placeholder="Misal: Kumpulin tugas makalah" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Deadline (Opsional)</label>
+              <input id="f-tugas-deadline" type="datetime-local" value="${toDatetimeLocalValue(item?.deadline || '')}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Prioritas</label>
+              <select id="f-tugas-prio" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none">
+                ${['Tinggi', 'Sedang', 'Rendah'].map(p => `<option value="${p}" ${(item?.prioritas || 'Sedang') === p ? 'selected' : ''}>${p}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Catatan</label>
+            <textarea id="f-tugas-catatan" rows="2" placeholder="Detail tambahan..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none">${escapeHtml(item?.catatan || '')}</textarea>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">Simpan Tugas</button>
+        </form>
+      `);
+    }
+
+    function saveTugas(e, editId) {
+      e.preventDefault();
+      const existing = editId ? db.tugas.find(t => t.id === editId) : null;
+      const item = {
+        id: existing ? existing.id : 'T-' + Date.now(),
+        judul: document.getElementById('f-tugas-judul').value.trim(),
+        deadline: fromDatetimeLocalValue(document.getElementById('f-tugas-deadline').value),
+        prioritas: document.getElementById('f-tugas-prio').value,
+        catatan: document.getElementById('f-tugas-catatan').value.trim(),
+        status: existing ? existing.status : 'Belum'
+      };
+      if (existing) Object.assign(existing, item);
+      else db.tugas.unshift(item);
+
+      saveLocalData();
+      closeModal();
+      renderCurrentView();
+      checkUrgentTasks();
+      pushUpsert('Tugas', item);
+      showToast(existing ? 'Tugas diperbarui!' : 'Tugas ditambahkan!', 'success');
+    }
+
+    function toggleTugasStatus(id) {
+      const item = db.tugas.find(t => t.id === id);
+      if (!item) return;
+      item.status = item.status === 'Selesai' ? 'Belum' : 'Selesai';
+      saveLocalData();
+      renderCurrentView();
+      checkUrgentTasks();
+      pushUpsert('Tugas', item);
+    }
+
+    function deleteTugas(id) {
+      db.tugas = db.tugas.filter(t => t.id !== id);
+      saveLocalData();
+      renderCurrentView();
+      checkUrgentTasks();
+      pushDelete('Tugas', id);
+      showToast('Tugas dihapus.');
+    }
+
+    // =========================================================
+    // 8. TAB: UTANG (SIAPA YANG NGUTANG)
+    // =========================================================
+    function renderUtangTab() {
+      const unpaid = db.utang.filter(u => u.status !== 'Lunas');
+      const totalUnpaid = unpaid.reduce((s, u) => s + (Number(u.nominal) || 0), 0);
+      let list = [...db.utang];
+      if (utangFilter !== 'Semua') list = list.filter(u => u.status === utangFilter);
+
+      return `
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/20 animate-fade-up">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-100">Total Belum Lunas</span>
+            <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">${unpaid.length} orang</span>
+          </div>
+          <div class="text-2xl font-extrabold mt-1">${formatRupiah(totalUnpaid)}</div>
+          <div class="mt-3 flex justify-end">
+            <button onclick="openUtangModal()" class="px-3.5 py-2 rounded-xl bg-white text-emerald-700 font-bold text-xs shadow-sm active:scale-95 transition">+ Catat Utang</button>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          ${['Belum Lunas', 'Semua', 'Lunas'].map(f => `
+            <button onclick="utangFilter='${f}'; renderCurrentView();" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${utangFilter === f ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-500 dark:text-slate-400'}">${f}</button>
+          `).join('')}
+        </div>
+
+        <div class="space-y-3 animate-fade-up">
+          ${list.length === 0 ? `
+            <div class="p-8 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-center text-sm text-slate-400">
+              Tidak ada catatan utang di filter "${utangFilter}".
+            </div>
+          ` : list.map(u => {
+            const isLunas = u.status === 'Lunas';
+            return `
+              <div class="p-4 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder space-y-3 ${isLunas ? 'opacity-65' : ''}">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <h3 class="text-base font-bold truncate">${escapeHtml(u.nama)}</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(u.catatan || 'Tanpa catatan')} • ${escapeHtml(u.tanggal || '')}</p>
+                  </div>
+                  <div class="text-base font-extrabold shrink-0 ${isLunas ? 'line-through text-slate-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                    ${formatRupiah(u.nominal)}
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-darkborder">
+                  <button onclick="toggleUtangStatus('${u.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition ${isLunas ? 'bg-slate-100 dark:bg-darkbg text-slate-500' : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'}">
+                    ${isLunas ? '↩ Belum Lunas' : '✓ Tandai Lunas'}
+                  </button>
+                  ${!isLunas ? `
+                    <button onclick="copyUtangReminder('${u.id}')" class="px-3 py-1.5 rounded-xl bg-green-600/15 text-green-600 dark:text-green-400 text-xs font-semibold active:scale-95">💬 Salin Pengingat</button>
+                  ` : ''}
+                  <button onclick="openUtangModal('${u.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-darkbg text-slate-600 dark:text-slate-300 text-xs font-semibold">Edit</button>
+                  <button onclick="deleteUtang('${u.id}')" class="ml-auto p-1.5 text-slate-400 hover:text-rose-500" title="Hapus">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openUtangModal(editId = null) {
+      const item = editId ? db.utang.find(u => u.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-extrabold">${item ? 'Edit Catatan Utang' : 'Catat Siapa yang Ngutang'}</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-darkbg text-slate-500">✕</button>
+        </div>
+        <form onsubmit="saveUtang(event, '${editId || ''}')" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nama</label>
+            <input id="f-utang-nama" type="text" required value="${escapeHtml(item?.nama || '')}" placeholder="Misal: Dimas" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nominal (Rp)</label>
+              <input id="f-utang-nominal" type="number" min="0" required value="${item?.nominal ?? ''}" placeholder="50000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Tanggal</label>
+              <input id="f-utang-tanggal" type="date" value="${item?.tanggal || getTodayStr(0)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Catatan</label>
+            <input id="f-utang-catatan" type="text" value="${escapeHtml(item?.catatan || '')}" placeholder="Misal: Bayarin makan / patungan" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">Simpan Catatan</button>
+        </form>
+      `);
+    }
+
+    function saveUtang(e, editId) {
+      e.preventDefault();
+      const existing = editId ? db.utang.find(u => u.id === editId) : null;
+      const item = {
+        id: existing ? existing.id : 'U-' + Date.now(),
+        nama: document.getElementById('f-utang-nama').value.trim(),
+        nominal: Number(document.getElementById('f-utang-nominal').value) || 0,
+        tanggal: document.getElementById('f-utang-tanggal').value || getTodayStr(0),
+        catatan: document.getElementById('f-utang-catatan').value.trim(),
+        status: existing ? existing.status : 'Belum Lunas'
+      };
+      if (existing) Object.assign(existing, item);
+      else db.utang.unshift(item);
+
+      saveLocalData();
+      closeModal();
+      renderCurrentView();
+      pushUpsert('Utang', item);
+      showToast(existing ? 'Catatan diperbarui!' : 'Catatan utang ditambahkan!', 'success');
+    }
+
+    function toggleUtangStatus(id) {
+      const item = db.utang.find(u => u.id === id);
+      if (!item) return;
+      item.status = item.status === 'Lunas' ? 'Belum Lunas' : 'Lunas';
+      saveLocalData();
+      renderCurrentView();
+      pushUpsert('Utang', item);
+    }
+
+    function copyUtangReminder(id) {
+      const u = db.utang.find(x => x.id === id);
+      if (!u) return;
+      const msg = `Halo ${u.nama}, izin ngingetin ya soal ${u.catatan || 'utang kemarin'} sebesar ${formatRupiah(u.nominal)}. Santai aja kok, kabarin ya kalau udah sempat 🙏`;
+      copyText(msg, 'Pesan pengingat WA disalin!');
+    }
+
+    function deleteUtang(id) {
+      db.utang = db.utang.filter(u => u.id !== id);
+      saveLocalData();
+      renderCurrentView();
+      pushDelete('Utang', id);
+      showToast('Catatan utang dihapus.');
+    }
+
+    // =========================================================
+    // 9. TAB: RUTINITAS HARIAN
+    // =========================================================
+    function renderRutinitasTab() {
+      const total = db.rutinitas.length;
+      const done = db.rutinitas.filter(isRutinitasDoneToday).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      return `
+        <div class="flex items-center justify-between animate-fade-up">
+          <div>
+            <h2 class="text-lg font-extrabold">Rutinitas Harian</h2>
+            <p class="text-xs text-slate-400">Otomatis reset tiap ganti hari (${getTodayStr(0)})</p>
+          </div>
+          <span class="text-base font-extrabold text-amber-500">${pct}%</span>
+        </div>
+
+        <div class="w-full h-2.5 bg-slate-200 dark:bg-darkcard rounded-full overflow-hidden">
+          <div class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+        </div>
+
+        <form onsubmit="addRutinitas(event)" class="flex flex-col sm:flex-row gap-2 animate-fade-up">
+          <input id="f-rut-kegiatan" type="text" required placeholder="Tambah rutinitas baru (misal: Jogging)..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder focus:border-amber-500 focus:outline-none text-sm" />
+          <div class="flex gap-2">
+            <select id="f-rut-waktu" class="px-3 py-2.5 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder focus:border-amber-500 focus:outline-none text-sm">
+              <option value="Pagi">Pagi</option>
+              <option value="Siang">Siang</option>
+              <option value="Sore">Sore</option>
+              <option value="Malam">Malam</option>
+            </select>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm active:scale-95 transition shrink-0">+ Tambah</button>
+          </div>
+        </form>
+
+        <div class="space-y-2.5 animate-fade-up">
+          ${db.rutinitas.length === 0 ? `
+            <div class="p-8 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-center text-sm text-slate-400">
+              Belum ada rutinitas harian.
+            </div>
+          ` : db.rutinitas.map(r => {
+            const isDone = isRutinitasDoneToday(r);
+            return `
+              <div class="p-3.5 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder flex items-center justify-between gap-3">
+                <button onclick="toggleRutinitas('${r.id}')" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+                  <span class="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition ${isDone ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300 dark:border-slate-600'}">
+                    ${isDone ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold truncate ${isDone ? 'line-through text-slate-400' : ''}">${escapeHtml(r.kegiatan)}</p>
+                    <p class="text-[11px] text-slate-400">${escapeHtml(r.waktu || 'Bebas')}</p>
+                  </div>
+                </button>
+                <button onclick="deleteRutinitas('${r.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 shrink-0" title="Hapus">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function addRutinitas(e) {
+      e.preventDefault();
+      const input = document.getElementById('f-rut-kegiatan');
+      const waktu = document.getElementById('f-rut-waktu').value;
+      const item = {
+        id: 'R-' + Date.now(),
+        kegiatan: input.value.trim(),
+        waktu,
+        selesaiHariIni: 'Tidak',
+        terakhirSelesai: ''
+      };
+      db.rutinitas.push(item);
+      saveLocalData();
+      renderCurrentView();
+      pushUpsert('Rutinitas', item);
+      showToast('Rutinitas ditambahkan!', 'success');
+    }
+
+    function toggleRutinitas(id) {
+      const item = db.rutinitas.find(r => r.id === id);
+      if (!item) return;
+      const today = getTodayStr(0);
+      if (isRutinitasDoneToday(item)) {
+        item.selesaiHariIni = 'Tidak';
+      } else {
+        item.selesaiHariIni = 'Ya';
+        item.terakhirSelesai = today;
+      }
+      saveLocalData();
+      renderCurrentView();
+      pushUpsert('Rutinitas', item);
+    }
+
+    function deleteRutinitas(id) {
+      db.rutinitas = db.rutinitas.filter(r => r.id !== id);
+      saveLocalData();
+      renderCurrentView();
+      pushDelete('Rutinitas', id);
+      showToast('Rutinitas dihapus.');
+    }
+
+    // =========================================================
+    // 10. TAB: WISHLIST FASHION & KERANJANG
+    // =========================================================
+    function renderWishlistTab() {
+      const diincar = db.wishlist.filter(w => w.status !== 'Terbeli');
+      const totalBudget = diincar.reduce((s, w) => s + (Number(w.harga) || 0), 0);
+
+      let list = [...db.wishlist];
+      if (wishlistStatusFilter !== 'Semua') list = list.filter(w => w.status === wishlistStatusFilter);
+      if (wishlistCatFilter !== 'Semua') list = list.filter(w => w.kategori === wishlistCatFilter);
+
+      const categories = ['Semua', 'Jaket', 'Baju', 'Celana', 'Sepatu', 'Aksesoris', 'Lainnya'];
+
+      return `
+        <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 text-white shadow-md shadow-purple-600/20 animate-fade-up">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-white/80">Estimasi Budget Diincar</span>
+            <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">${diincar.length} item</span>
+          </div>
+          <div class="text-2xl font-extrabold mt-1">${formatRupiah(totalBudget)}</div>
+          <div class="mt-3 flex justify-end">
+            <button onclick="openWishlistModal()" class="px-3.5 py-2 rounded-xl bg-white text-indigo-700 font-bold text-xs shadow-sm active:scale-95 transition">+ Tambah Wishlist</button>
+          </div>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="flex gap-2">
+          ${['Diincar', 'Semua', 'Terbeli'].map(s => `
+            <button onclick="wishlistStatusFilter='${s}'; renderCurrentView();" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${wishlistStatusFilter === s ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-500 dark:text-slate-400'}">${s}</button>
+          `).join('')}
+        </div>
+
+        <!-- Category Chips -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          ${categories.map(c => `
+            <button onclick="wishlistCatFilter='${c}'; renderCurrentView();" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition ${wishlistCatFilter === c ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900' : 'bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-slate-500 dark:text-slate-400'}">${c}</button>
+          `).join('')}
+        </div>
+
+        <!-- Grid on Desktop, Stack on Mobile -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 animate-fade-up">
+          ${list.length === 0 ? `
+            <div class="md:col-span-2 p-8 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-center text-sm text-slate-400">
+              Belum ada barang di filter ini.
+            </div>
+          ` : list.map(w => {
+            const isBought = w.status === 'Terbeli';
+            const hasLink = w.link && w.link.trim().length > 0;
+            const safeUrl = hasLink ? (w.link.startsWith('http') ? w.link : 'https://' + w.link) : '#';
+            return `
+              <div class="p-4 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder flex flex-col justify-between gap-3 ${isBought ? 'opacity-65' : ''}">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${getTokoBadgeClass(w.toko)}">${escapeHtml(w.toko)}</span>
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-darkbg text-slate-500 dark:text-slate-400">${escapeHtml(w.kategori)}</span>
+                    </div>
+                    <span class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400 shrink-0">${formatRupiah(w.harga)}</span>
+                  </div>
+                  <h3 class="text-sm font-bold mt-2 leading-snug ${isBought ? 'line-through text-slate-400' : ''}">${escapeHtml(w.namaBarang)}</h3>
+                  ${w.catatan ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${escapeHtml(w.catatan)}</p>` : ''}
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-darkborder">
+                  <div class="flex items-center gap-1.5">
+                    ${hasLink ? `
+                      <a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition">Buka Link ↗</a>
+                    ` : ''}
+                    <button onclick="toggleWishlistStatus('${w.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-darkbg text-slate-600 dark:text-slate-300 text-xs font-semibold active:scale-95">
+                      ${isBought ? '↩ Diincar' : '✓ Terbeli'}
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button onclick="openWishlistModal('${w.id}')" class="p-1.5 text-slate-400 hover:text-indigo-500" title="Edit">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </button>
+                    <button onclick="deleteWishlist('${w.id}')" class="p-1.5 text-slate-400 hover:text-rose-500" title="Hapus">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openWishlistModal(editId = null) {
+      const item = editId ? db.wishlist.find(w => w.id === editId) : null;
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-extrabold">${item ? 'Edit Wishlist' : 'Tambah Wishlist Fashion'}</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-darkbg text-slate-500">✕</button>
+        </div>
+        <form onsubmit="saveWishlist(event, '${editId || ''}')" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Link Keranjang (Shopee / Tokopedia / TikTok)</label>
+            <input id="f-wish-link" type="url" oninput="autoSelectToko(this.value)" value="${escapeHtml(item?.link || '')}" placeholder="Tempel link produk di sini..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nama Barang</label>
+            <input id="f-wish-nama" type="text" required value="${escapeHtml(item?.namaBarang || '')}" placeholder="Misal: Jaket Workwear Navy" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Kategori</label>
+              <select id="f-wish-kat" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none">
+                ${['Jaket', 'Baju', 'Celana', 'Sepatu', 'Aksesoris', 'Lainnya'].map(k => `<option value="${k}" ${(item?.kategori || 'Jaket') === k ? 'selected' : ''}>${k}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Toko (Auto)</label>
+              <select id="f-wish-toko" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none">
+                ${['Shopee', 'Tokopedia', 'TikTok Shop', 'Lainnya'].map(t => `<option value="${t}" ${(item?.toko || 'Shopee') === t ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Harga (Rp)</label>
+              <input id="f-wish-harga" type="number" min="0" required value="${item?.harga ?? ''}" placeholder="250000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Ukuran / Catatan</label>
+              <input id="f-wish-catatan" type="text" value="${escapeHtml(item?.catatan || '')}" placeholder="Size L, hitam" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-transparent focus:border-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">Simpan ke Wishlist</button>
+        </form>
+      `);
+    }
+
+    function autoSelectToko(url) {
+      const sel = document.getElementById('f-wish-toko');
+      if (sel && url.trim().length > 4) {
+        sel.value = detectTokoFromUrl(url);
+      }
+    }
+
+    function saveWishlist(e, editId) {
+      e.preventDefault();
+      const existing = editId ? db.wishlist.find(w => w.id === editId) : null;
+      const link = document.getElementById('f-wish-link').value.trim();
+      const item = {
+        id: existing ? existing.id : 'W-' + Date.now(),
+        namaBarang: document.getElementById('f-wish-nama').value.trim(),
+        kategori: document.getElementById('f-wish-kat').value,
+        harga: Number(document.getElementById('f-wish-harga').value) || 0,
+        toko: document.getElementById('f-wish-toko').value || detectTokoFromUrl(link),
+        link,
+        catatan: document.getElementById('f-wish-catatan').value.trim(),
+        status: existing ? existing.status : 'Diincar'
+      };
+      if (existing) Object.assign(existing, item);
+      else db.wishlist.unshift(item);
+
+      saveLocalData();
+      closeModal();
+      renderCurrentView();
+      pushUpsert('Wishlist', item);
+      showToast(existing ? 'Wishlist diperbarui!' : 'Wishlist ditambahkan!', 'success');
+    }
+
+    function toggleWishlistStatus(id) {
+      const item = db.wishlist.find(w => w.id === id);
+      if (!item) return;
+      item.status = item.status === 'Terbeli' ? 'Diincar' : 'Terbeli';
+      saveLocalData();
+      renderCurrentView();
+      pushUpsert('Wishlist', item);
+    }
+
+    function deleteWishlist(id) {
+      db.wishlist = db.wishlist.filter(w => w.id !== id);
+      saveLocalData();
+      renderCurrentView();
+      pushDelete('Wishlist', id);
+      showToast('Wishlist dihapus.');
+    }
+
+    // =========================================================
+    // 11. WIDGET MODE (?widget=true)
+    // =========================================================
+    function renderWidgetMode() {
+      const el = document.getElementById('widget-container');
+      const activeTugas = db.tugas
+        .filter(t => t.status !== 'Selesai')
+        .sort((a, b) => (parseDeadline(a.deadline) || 9e15) - (parseDeadline(b.deadline) || 9e15));
+      const unpaidUtang = db.utang.filter(u => u.status !== 'Lunas');
+      const totalUtang = unpaidUtang.reduce((s, u) => s + (Number(u.nominal) || 0), 0);
+      const totalRut = db.rutinitas.length;
+      const doneRut = db.rutinitas.filter(isRutinitasDoneToday).length;
+      const pctRut = totalRut ? Math.round((doneRut / totalRut) * 100) : 0;
+
+      const dotColor = syncState === 'synced' ? 'bg-emerald-500' : syncState === 'syncing' ? 'bg-amber-500 animate-pulse' : syncState === 'error' ? 'bg-rose-500' : 'bg-slate-400';
+      const fullUrl = `${window.location.origin}${window.location.pathname}`;
+
+      el.innerHTML = `
+        <!-- Widget Top Bar -->
+        <div class="flex items-center justify-between bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl px-3 py-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full ${dotColor}"></span>
+            <span class="text-xs font-extrabold tracking-tight">DailyHub</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="pullFromSheets(true)" title="Refresh" class="p-1.5 rounded-lg bg-slate-100 dark:bg-darkbg text-slate-600 dark:text-slate-300 active:scale-95">
+              <svg class="w-3.5 h-3.5 ${syncState === 'syncing' ? 'animate-spin-fast' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+            <a href="${escapeHtml(fullUrl)}" onclick="if(window.location.search.indexOf('widget=true')===-1){event.preventDefault(); toggleWidgetMode(false);}" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-bold">Buka Full ↗</a>
+          </div>
+        </div>
+
+        <!-- Compact Summary Chips -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-center">
+            <div class="text-[10px] text-slate-400 font-semibold">Tugas</div>
+            <div class="text-sm font-extrabold text-indigo-500">${activeTugas.length}</div>
+          </div>
+          <div class="p-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-center">
+            <div class="text-[10px] text-slate-400 font-semibold">Utang</div>
+            <div class="text-xs font-extrabold text-emerald-500 truncate mt-0.5">${formatRupiah(totalUtang)}</div>
+          </div>
+          <div class="p-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-center">
+            <div class="text-[10px] text-slate-400 font-semibold">Rutinitas</div>
+            <div class="text-sm font-extrabold text-amber-500">${pctRut}%</div>
+          </div>
+        </div>
+
+        <!-- Upcoming Tasks -->
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-3 space-y-2">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tugas Terdekat</div>
+          ${activeTugas.length === 0 ? `<p class="text-xs text-slate-400">Semua tugas selesai ✨</p>` : activeTugas.slice(0, 3).map(t => {
+            const b = getDeadlineBadge(t.deadline, t.status);
+            return `
+              <button onclick="toggleTugasStatus('${t.id}')" class="w-full flex items-center justify-between gap-2 text-left py-0.5 active:scale-[0.99]">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-4 h-4 rounded border border-slate-400 dark:border-slate-500 shrink-0"></span>
+                  <span class="text-xs font-semibold truncate">${escapeHtml(t.judul)}</span>
+                </div>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md border shrink-0 ${b.cls}">${b.text}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Today's Routines -->
+        <div class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl p-3 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Rutinitas Hari Ini</div>
+          ${db.rutinitas.length === 0 ? `<p class="text-xs text-slate-400">Belum ada rutinitas.</p>` : db.rutinitas.slice(0, 4).map(r => {
+            const done = isRutinitasDoneToday(r);
+            return `
+              <button onclick="toggleRutinitas('${r.id}')" class="w-full flex items-center justify-between gap-2 text-left py-0.5 active:scale-[0.99]">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-4 h-4 rounded flex items-center justify-center shrink-0 ${done ? 'bg-amber-500 text-white' : 'border border-slate-400 dark:border-slate-500'}">
+                    ${done ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+                  </span>
+                  <span class="text-xs font-medium truncate ${done ? 'line-through text-slate-400' : ''}">${escapeHtml(r.kegiatan)}</span>
+                </div>
+                <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(r.waktu)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 12. SETTINGS MODAL (GOOGLE SHEETS, WIDGET, THEME, BACKUP)
+    // =========================================================
+    function openSettingsModal() {
+      const gasUrl = getGasUrl();
+      const theme = localStorage.getItem(THEME_KEY) || 'dark';
+      const notifEnabled = localStorage.getItem(NOTIF_KEY) === 'true';
+      const widgetUrl = `${window.location.origin}${window.location.pathname}?widget=true`;
+
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-extrabold">Pengaturan & Sinkronisasi</h3>
+          <button onclick="closeModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-darkbg text-slate-500">✕</button>
+        </div>
+
+        <div class="space-y-4">
+          <!-- Google Sheets Sync -->
+          <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 space-y-2.5">
+            <div class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">☁️ Sinkronisasi Google Sheets (2 Arah)</div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              Tempel URL <strong>Web App Google Apps Script</strong> kamu di bawah ini agar data di MacBook & HP Redmi selalu terhubung.
+            </p>
+            <input id="settings-gas-url" type="url" value="${escapeHtml(gasUrl)}" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs focus:border-indigo-500 focus:outline-none" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="saveAndConnectGas()" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition">Simpan & Hubungkan</button>
+              <button onclick="pushSyncAll()" class="py-2.5 px-3 rounded-xl bg-white dark:bg-darkbg border border-indigo-500/40 text-indigo-600 dark:text-indigo-300 text-xs font-bold active:scale-95 transition">Kirim Data Lokal ke Sheets</button>
+            </div>
+          </div>
+
+          <!-- Widget Mode Link -->
+          <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder space-y-2">
+            <div class="text-xs font-bold">📱 Mode Widget (Home Screen Redmi)</div>
+            <button onclick="copyText('${escapeHtml(widgetUrl)}', 'Link Mode Widget (?widget=true) disalin!')" class="w-full py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold active:scale-95 transition">
+              📋 Salin Link Mode Widget (?widget=true)
+            </button>
+          </div>
+
+          <!-- Toggles: Theme & Notifications -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="toggleTheme()" class="p-3 rounded-xl bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs font-bold flex items-center justify-between">
+              <span>Tema</span>
+              <span class="text-indigo-500">${theme === 'dark' ? '🌙 Gelap' : '☀️ Terang'}</span>
+            </button>
+            <button onclick="toggleNotifSetting()" class="p-3 rounded-xl bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs font-bold flex items-center justify-between">
+              <span>Notifikasi</span>
+              <span class="${notifEnabled ? 'text-emerald-500' : 'text-slate-400'}">${notifEnabled ? 'Aktif' : 'Mati'}</span>
+            </button>
+          </div>
+
+          <!-- Backup JSON -->
+          <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-darkborder">
+            <div class="text-xs font-bold text-slate-500">Backup Lokal (JSON)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="exportJson()" class="py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs font-bold">⬇ Export JSON</button>
+              <label class="py-2.5 rounded-xl bg-slate-100 dark:bg-darkbg border border-slate-200 dark:border-darkborder text-xs font-bold text-center cursor-pointer">
+                ⬆ Import JSON
+                <input type="file" accept=".json" onchange="importJson(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    async function saveAndConnectGas() {
+      const val = (document.getElementById('settings-gas-url').value || '').trim();
+      if (!val) {
+        localStorage.removeItem(GAS_URL_KEY);
+        setSyncState('local');
+        showToast('URL dihapus. Kembali ke Mode Lokal.');
+        return;
+      }
+      localStorage.setItem(GAS_URL_KEY, val);
+      const ok = await pullFromSheets(true);
+      if (ok) closeModal();
+    }
+
+    function toggleNotifSetting() {
+      const curr = localStorage.getItem(NOTIF_KEY) === 'true';
+      if (!curr) {
+        if (!('Notification' in window)) {
+          showToast('Browser ini tidak mendukung Notifikasi.', 'error');
+          return;
+        }
+        Notification.requestPermission().then(p => {
+          if (p === 'granted') {
+            localStorage.setItem(NOTIF_KEY, 'true');
+            showToast('Notifikasi pengingat diaktifkan!', 'success');
+          } else {
+            localStorage.setItem(NOTIF_KEY, 'false');
+            showToast('Izin notifikasi ditolak browser.', 'error');
+          }
+          openSettingsModal();
+        });
+      } else {
+        localStorage.setItem(NOTIF_KEY, 'false');
+        showToast('Notifikasi dimatikan.');
+        openSettingsModal();
+      }
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `dailyhub-backup-${getTodayStr(0)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON diunduh!', 'success');
+    }
+
+    function importJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && typeof parsed === 'object') {
+            db = {
+              tugas: Array.isArray(parsed.tugas) ? parsed.tugas : [],
+              utang: Array.isArray(parsed.utang) ? parsed.utang : [],
+              rutinitas: Array.isArray(parsed.rutinitas) ? parsed.rutinitas : [],
+              wishlist: Array.isArray(parsed.wishlist) ? parsed.wishlist : []
+            };
+            saveLocalData();
+            closeModal();
+            renderCurrentView();
+            showToast('Data JSON berhasil dipulihkan!', 'success');
+          }
+        } catch (err) {
+          showToast('File JSON tidak valid.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================
+    // 13. MODAL HELPERS & INIT
+    // =========================================================
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('header-date').textContent = formatDateIndo();
+      applyTheme();
+      updateNavStyles();
+      renderSyncPill();
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('widget') === 'true') {
+        toggleWidgetMode(true);
+      } else {
+        renderCurrentView();
+        checkUrgentTasks();
+      }
+
+      if (getGasUrl()) {
+        pullFromSheets(false);
+      }
+    });
+  </script>
+</body>
+</html>
