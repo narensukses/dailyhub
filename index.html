@@ -1070,7 +1070,7 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 24px 24px 0 0;
-      padding: 20px;
+      padding: 20px 20px max(28px, env(safe-area-inset-bottom));
       box-shadow: var(--shadow-modal);
       animation: fadeUp 0.18s ease-out both;
     }
@@ -1325,7 +1325,7 @@
             <span id="sync-status-text">Mode Lokal</span>
           </button>
 
-          <button class="icon-btn mobile-only" onclick="openSettingsModal()" title="Pengaturan">
+          <button class="icon-btn" onclick="openSettingsModal()" title="Pengaturan &amp; Reset Data">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
@@ -1381,6 +1381,18 @@
        ===================================================================== -->
   <script>
     'use strict';
+
+    // Helper HTML-escape di paling atas dan diekspos global agar semua view & modal (termasuk Pengaturan) selalu bisa memanggil esc()
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    window.esc = esc;
 
     // =====================================================================
     // 1. STORAGE KEYS, CONSTANTS & APPLICATION STATE
@@ -1495,16 +1507,6 @@
       return formatRp(n);
     }
 
-    function esc(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
     function genId(prefix) {
       return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     }
@@ -1521,183 +1523,118 @@
     // 3. STARTER DATA & LOCAL PERSISTENCE
     // =====================================================================
     function createStarterData() {
-      const today = getTodayStr(0);
-      const curMonth = getCurrentMonthStr();
-      const [cy, cm] = curMonth.split('-');
-      const huntingDate = getTodayStr(4); // Always falls inside current week/month so cascading shows immediately
-      const rangeStart = `${cy}-${cm}-20`;
-      const rangeEnd = `${cy}-${cm}-27`;
+      return {
+        tasks: [],
+        debts: [],
+        routines: [],
+        wishlist: [],
+        savings: []
+      };
+    }
+
+    function toBoolSafe(val) {
+      if (typeof val === 'boolean') return val;
+      const s = String(val || '').trim().toLowerCase();
+      return s === 'true' || s === 'ya' || s === '1' || s === 'selesai' || s === 'lunas' || s === 'dibeli';
+    }
+
+    function normalizeTask(t, idx) {
+      return {
+        id: String(t.id || t.ID || genId('t' + idx)),
+        judul: String(t.judul || t.Judul || t.title || '').trim(),
+        deadline: String(t.deadline || t.Deadline || '').slice(0, 10),
+        catatan: String(t.catatan || t.Catatan || t.note || ''),
+        selesai: toBoolSafe(t.selesai !== undefined ? t.selesai : (t.Selesai !== undefined ? t.Selesai : (t.Status !== undefined ? t.Status : t.done)))
+      };
+    }
+
+    function normalizeDebt(d, idx) {
+      return {
+        id: String(d.id || d.ID || genId('d' + idx)),
+        nama: String(d.nama || d.Nama || d.name || '').trim(),
+        nominal: Number(d.nominal !== undefined ? d.nominal : (d.Nominal !== undefined ? d.Nominal : d.amount)) || 0,
+        jatuhTempo: String(d.jatuhTempo || d['Jatuh Tempo'] || d.dueDate || '').slice(0, 10),
+        catatan: String(d.catatan || d.Catatan || d.note || ''),
+        lunas: toBoolSafe(d.lunas !== undefined ? d.lunas : (d.Lunas !== undefined ? d.Lunas : (d.Status !== undefined ? d.Status : d.paid)))
+      };
+    }
+
+    function normalizeRoutine(r, idx) {
+      const levelRaw = String(r.level || r.Level || 'harian').toLowerCase();
+      const level = ['harian', 'mingguan', 'bulanan'].includes(levelRaw) ? levelRaw : 'harian';
+      const schedRaw = String(r.scheduleType || r.ScheduleType || (level === 'bulanan' ? 'niat_bulan' : 'rutin'));
+      const targetCount = Math.max(1, Number(r.targetCount !== undefined ? r.targetCount : r.TargetCount) || 1);
+      const done = toBoolSafe(r.done !== undefined ? r.done : (r.Done !== undefined ? r.Done : (r.selesai !== undefined ? r.selesai : r['Selesai Hari Ini'])));
+      const currentCount = (r.currentCount !== undefined && r.currentCount !== '')
+        ? Math.max(0, Number(r.currentCount) || 0)
+        : (done ? targetCount : 0);
 
       return {
-        tasks: [
-          {
-            id: 't_sample_1',
-            judul: 'Kumpulkan laporan praktikum & revisi grafik',
-            deadline: getTodayStr(1),
-            catatan: 'Cek ulang format tabel sebelum upload',
-            selesai: false
-          },
-          {
-            id: 't_sample_2',
-            judul: 'Backup foto RAW ke Google Drive',
-            deadline: getTodayStr(3),
-            catatan: 'Folder khusus lomba fotografi Desember',
-            selesai: false
-          }
-        ],
-        debts: [
-          {
-            id: 'd_sample_1',
-            nama: 'Bima',
-            nominal: 45000,
-            jatuhTempo: getTodayStr(2),
-            catatan: 'Bayarin makan ayam geprek + es teh',
-            lunas: false
-          }
-        ],
-        routines: [
-          {
-            id: 'r_sample_1',
-            judul: 'Rapikan meja & belajar 30m',
-            level: 'harian',
-            scheduleType: 'rutin',
-            targetMonth: curMonth,
-            exactDate: '',
-            rangeStart: '',
-            rangeEnd: '',
-            targetCount: 1,
-            currentCount: 0,
-            done: false,
-            lastCheckedDate: today,
-            createdAt: Date.now() - 5000
-          },
-          {
-            id: 'r_sample_2',
-            judul: 'Review catatan & foto minggu ini',
-            level: 'mingguan',
-            scheduleType: 'rutin',
-            targetMonth: curMonth,
-            exactDate: '',
-            rangeStart: '',
-            rangeEnd: '',
-            targetCount: 1,
-            currentCount: 0,
-            done: false,
-            lastCheckedDate: today,
-            createdAt: Date.now() - 4000
-          },
-          {
-            id: 'r_sample_3',
-            judul: 'Hunting foto portofolio / lomba',
-            level: 'bulanan',
-            scheduleType: 'pasti',
-            targetMonth: huntingDate.slice(0, 7),
-            exactDate: huntingDate,
-            rangeStart: '',
-            rangeEnd: '',
-            targetCount: 3,
-            currentCount: 1,
-            done: false,
-            lastCheckedDate: today,
-            createdAt: Date.now() - 3000
-          },
-          {
-            id: 'r_sample_4',
-            judul: 'Riset lomba fotografi',
-            level: 'bulanan',
-            scheduleType: 'niat_rentang',
-            targetMonth: curMonth,
-            exactDate: '',
-            rangeStart: rangeStart,
-            rangeEnd: rangeEnd,
-            targetCount: 1,
-            currentCount: 0,
-            done: false,
-            lastCheckedDate: '',
-            createdAt: Date.now() - 2000
-          },
-          {
-            id: 'r_sample_5',
-            judul: 'Sortir file foto lama di laptop',
-            level: 'bulanan',
-            scheduleType: 'niat_bulan',
-            targetMonth: curMonth,
-            exactDate: '',
-            rangeStart: '',
-            rangeEnd: '',
-            targetCount: 1,
-            currentCount: 0,
-            done: false,
-            lastCheckedDate: '',
-            createdAt: Date.now() - 1000
-          }
-        ],
-        wishlist: [
-          {
-            id: 'w_sample_1',
-            nama: 'Baterai Canon 60D',
-            kategori: 'Kamera',
-            harga: 150000,
-            prioritas: 'Wajib',
-            linkShopee: buildMarketplaceUrl('shopee', 'Baterai Canon 60D'),
-            linkTokopedia: buildMarketplaceUrl('tokopedia', 'Baterai Canon 60D'),
-            linkTiktok: buildMarketplaceUrl('tiktok', 'Baterai Canon 60D'),
-            catatan: 'Cari tipe LP-E6 cadangan',
-            dibeli: false
-          },
-          {
-            id: 'w_sample_2',
-            nama: 'Cas Kamera Cadangan',
-            kategori: 'Kamera',
-            harga: 120000,
-            prioritas: 'Wajib',
-            linkShopee: buildMarketplaceUrl('shopee', 'Charger Canon 60D LP-E6'),
-            linkTokopedia: buildMarketplaceUrl('tokopedia', 'Charger Canon 60D LP-E6'),
-            linkTiktok: '',
-            catatan: 'Dual slot USB lebih praktis',
-            dibeli: false
-          },
-          {
-            id: 'w_sample_3',
-            nama: 'TWS',
-            kategori: 'Gadget',
-            harga: 350000,
-            prioritas: 'Sedang',
-            linkShopee: buildMarketplaceUrl('shopee', 'TWS ANC'),
-            linkTokopedia: buildMarketplaceUrl('tokopedia', 'TWS ANC'),
-            linkTiktok: '',
-            catatan: 'Low latency & baterai awet',
-            dibeli: false
-          },
-          {
-            id: 'w_sample_4',
-            nama: 'Sepeda',
-            kategori: 'Sepeda',
-            harga: 2500000,
-            prioritas: 'Santai',
-            linkShopee: buildMarketplaceUrl('shopee', 'Sepeda Roadbike'),
-            linkTokopedia: buildMarketplaceUrl('tokopedia', 'Sepeda Roadbike'),
-            linkTiktok: '',
-            catatan: 'Target jangka panjang',
-            dibeli: false
-          }
-        ],
-        savings: [
-          { id: 's_sample_1', tanggal: getTodayStr(-4), nominal: 100000, catatan: 'Tabungan awal celengan' },
-          { id: 's_sample_2', tanggal: getTodayStr(-2), nominal: 60000, catatan: 'Sisa uang jajan minggu lalu' },
-          { id: 's_sample_3', tanggal: getTodayStr(0), nominal: 50000, catatan: 'Sisa jajan & uang bensin' }
-        ]
+        id: String(r.id || r.ID || genId('r' + idx)),
+        judul: String(r.judul || r.Judul || r.kegiatan || r.Kegiatan || r.title || '').trim(),
+        level,
+        scheduleType: schedRaw,
+        targetMonth: String(r.targetMonth || getCurrentMonthStr()).slice(0, 7),
+        exactDate: String(r.exactDate || '').slice(0, 10),
+        rangeStart: String(r.rangeStart || '').slice(0, 10),
+        rangeEnd: String(r.rangeEnd || '').slice(0, 10),
+        targetCount,
+        currentCount,
+        done,
+        lastCheckedDate: String(r.lastCheckedDate || '').slice(0, 10),
+        createdAt: Number(r.createdAt) || Date.now()
+      };
+    }
+
+    function normalizeWishlist(w, idx) {
+      let linkShopee = String(w.linkShopee || '').trim();
+      let linkTokopedia = String(w.linkTokopedia || '').trim();
+      let linkTiktok = String(w.linkTiktok || '').trim();
+      const legacyLink = String(w.link || w.Link || w.url || '').trim();
+      if (legacyLink && !linkShopee && !linkTokopedia && !linkTiktok) {
+        const lower = legacyLink.toLowerCase();
+        if (lower.includes('tokopedia')) linkTokopedia = legacyLink;
+        else if (lower.includes('tiktok')) linkTiktok = legacyLink;
+        else linkShopee = legacyLink;
+      }
+
+      return {
+        id: String(w.id || w.ID || genId('w' + idx)),
+        nama: String(w.nama || w['Nama Barang'] || w.name || '').trim(),
+        kategori: String(w.kategori || w.Kategori || w.category || 'Lainnya').trim() || 'Lainnya',
+        harga: Number(w.harga !== undefined ? w.harga : (w.Harga !== undefined ? w.Harga : w.price)) || 0,
+        prioritas: ['Wajib', 'Sedang', 'Santai'].includes(w.prioritas) ? w.prioritas : 'Sedang',
+        linkShopee,
+        linkTokopedia,
+        linkTiktok,
+        catatan: String(w.catatan || w.Catatan || w.note || ''),
+        dibeli: toBoolSafe(w.dibeli !== undefined ? w.dibeli : (w.Dibeli !== undefined ? w.Dibeli : (w.Status !== undefined ? w.Status : w.bought)))
+      };
+    }
+
+    function normalizeSaving(s, idx) {
+      return {
+        id: String(s.id || s.ID || genId('s' + idx)),
+        tanggal: String(s.tanggal || s.Tanggal || getTodayStr(0)).slice(0, 10),
+        nominal: Number(s.nominal !== undefined ? s.nominal : (s.Nominal !== undefined ? s.Nominal : s.amount)) || 0,
+        catatan: String(s.catatan || s.Catatan || s.note || '')
       };
     }
 
     function normalizeData(raw) {
       const d = raw && typeof raw === 'object' ? raw : {};
+      const tasksRaw = d.tasks || d.Tugas || d.tugas || [];
+      const debtsRaw = d.debts || d.Utang || d.utang || [];
+      const routinesRaw = d.routines || d.Rutinitas || d.rutinitas || d.habits || [];
+      const wishlistRaw = d.wishlist || d.Wishlist || [];
+      const savingsRaw = d.savings || d.Tabungan || d.tabungan || [];
+
       return {
-        tasks: Array.isArray(d.tasks) ? d.tasks : [],
-        debts: Array.isArray(d.debts) ? d.debts : [],
-        routines: Array.isArray(d.routines) ? d.routines : [],
-        wishlist: Array.isArray(d.wishlist) ? d.wishlist : [],
-        savings: Array.isArray(d.savings) ? d.savings : []
+        tasks: Array.isArray(tasksRaw) ? tasksRaw.map(normalizeTask).filter(x => x.judul) : [],
+        debts: Array.isArray(debtsRaw) ? debtsRaw.map(normalizeDebt).filter(x => x.nama) : [],
+        routines: Array.isArray(routinesRaw) ? routinesRaw.map(normalizeRoutine).filter(x => x.judul) : [],
+        wishlist: Array.isArray(wishlistRaw) ? wishlistRaw.map(normalizeWishlist).filter(x => x.nama) : [],
+        savings: Array.isArray(savingsRaw) ? savingsRaw.map(normalizeSaving) : []
       };
     }
 
@@ -1809,6 +1746,45 @@
       }, 800);
     }
 
+    function validateScriptUrl(url) {
+      if (!url) return 'URL Apps Script belum diisi.';
+      if (url.includes('docs.google.com/spreadsheets')) {
+        return 'URL ini link Google Sheets. Tempel Web App URL dari Extensions → Apps Script → Deploy (.../exec).';
+      }
+      if (!/^https?:\/\//i.test(url)) {
+        return 'URL harus diawali https://';
+      }
+      if (url.includes('script.google.com') && url.endsWith('/dev')) {
+        return 'Gunakan URL Web App berakhiran /exec (bukan /dev).';
+      }
+      return '';
+    }
+
+    function extractSyncPayload(json) {
+      if (!json || typeof json !== 'object') {
+        return { ok: false, error: 'Format respons kosong atau bukan JSON.' };
+      }
+      if (json.status === 'error' || json.success === false || json.ok === false || (typeof json.error === 'string' && json.error)) {
+        return {
+          ok: false,
+          error: json.message || json.error || 'PIN salah atau akses skrip ditolak.'
+        };
+      }
+      // Format standar v2.0 / wrapper { status:'ok'|'success', success:true, data:{...} }
+      if (json.data && typeof json.data === 'object' && !Array.isArray(json.data)) {
+        return { ok: true, data: json.data };
+      }
+      // Kompatibilitas mundur jika deployment masih memakai Code.gs v1.0 (payload data langsung)
+      const knownKeys = ['tasks', 'debts', 'routines', 'habits', 'wishlist', 'savings', 'Tugas', 'Utang', 'Rutinitas', 'Wishlist', 'Tabungan'];
+      if (knownKeys.some(k => Array.isArray(json[k]))) {
+        return { ok: true, data: json };
+      }
+      return {
+        ok: false,
+        error: 'Format respons belum sesuai v2.0. Pastikan Code.gs terbaru sudah di-deploy (Manage deployments → Edit → New version).'
+      };
+    }
+
     async function pullFromSheets(showFeedback = false) {
       if (!settings.scriptUrl) {
         setSyncStatus('local');
@@ -1816,17 +1792,38 @@
         return false;
       }
 
+      const urlErr = validateScriptUrl(settings.scriptUrl);
+      if (urlErr) {
+        setSyncStatus('error');
+        if (showFeedback) showToast(urlErr, 'error');
+        return false;
+      }
+
       setSyncStatus('syncing');
       try {
         const sep = settings.scriptUrl.includes('?') ? '&' : '?';
-        const url = settings.scriptUrl + sep + 'action=getAll' + (settings.pin ? '&pin=' + encodeURIComponent(settings.pin) : '');
-        const res = await fetch(url, { method: 'GET' });
+        const url = settings.scriptUrl + sep + 'action=getAll' + (settings.pin ? '&pin=' + encodeURIComponent(settings.pin) : '') + '&_t=' + Date.now();
+        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        if (!json || json.status !== 'ok' || !json.data) {
-          throw new Error(json && json.message ? json.message : 'Respons tidak valid / PIN salah');
+
+        const rawText = await res.text();
+        if (rawText.trim().startsWith('<')) {
+          throw new Error('Google mengembalikan halaman HTML/login. Pastikan akses Web App diatur ke "Anyone".');
         }
-        db = normalizeData(json.data);
+
+        let json;
+        try {
+          json = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error('Respons bukan JSON valid. Cek ulang URL Web App (/exec) kamu.');
+        }
+
+        const parsed = extractSyncPayload(json);
+        if (!parsed.ok) {
+          throw new Error(parsed.error);
+        }
+
+        db = normalizeData(parsed.data);
         applyRoutineAutoResets();
         saveData(false);
         settings.lastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -1850,10 +1847,18 @@
         return false;
       }
 
+      const urlErr = validateScriptUrl(settings.scriptUrl);
+      if (urlErr) {
+        setSyncStatus('error');
+        if (showFeedback) showToast(urlErr, 'error');
+        return false;
+      }
+
       setSyncStatus('syncing');
       try {
         const res = await fetch(settings.scriptUrl, {
           method: 'POST',
+          redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'syncAll',
@@ -1862,10 +1867,25 @@
           })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        if (!json || json.status !== 'ok') {
-          throw new Error(json && json.message ? json.message : 'Gagal menyimpan ke Sheets');
+
+        const rawText = await res.text();
+        if (rawText.trim().startsWith('<')) {
+          throw new Error('Google mengembalikan halaman HTML/login. Pastikan akses Web App diatur ke "Anyone".');
         }
+
+        let json;
+        try {
+          json = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error('Respons simpan bukan JSON valid.');
+        }
+
+        const isOk = json && (json.status === 'ok' || json.status === 'success' || json.success === true || json.ok === true);
+        if (!isOk) {
+          const msg = (json && (json.message || json.error)) || 'Format respons simpan belum v2.0. Deploy ulang Code.gs (New version).';
+          throw new Error(msg);
+        }
+
         settings.lastSync = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         saveSettings();
         setSyncStatus('synced');
@@ -3651,8 +3671,12 @@
     // =====================================================================
     // 12. SETTINGS MODAL (SHEETS SYNC, PIN, WIDGET URL, NOTIF, BACKUP, RESET)
     // =====================================================================
-    function openSettingsModal() {
+    function copyWidgetUrl() {
       const widgetUrl = location.origin + location.pathname + '?widget=true';
+      copyText(widgetUrl, 'Link Mode Widget (?widget=true) disalin!');
+    }
+
+    function openSettingsModal() {
       openModal(`
         <div class="modal-head">
           <h3 class="modal-title">Pengaturan DailyHub v2.0</h3>
@@ -3687,7 +3711,7 @@
           <!-- Widget Mode & Notifications -->
           <div class="card-elevated" style="display:flex;flex-direction:column;gap:8px;">
             <div style="font-size:13px;font-weight:800;">📱 Widget Home Screen &amp; Notifikasi</div>
-            <button class="btn btn-sm btn-surface" onclick="copyText('${esc(widgetUrl)}', 'Link Mode Widget (?widget=true) disalin!')">
+            <button class="btn btn-sm btn-surface" onclick="copyWidgetUrl()">
               📋 Salin Link Mode Widget (?widget=true)
             </button>
             <button class="btn btn-sm btn-surface" onclick="toggleBrowserNotif()">
@@ -3697,7 +3721,7 @@
 
           <!-- JSON Backup & Restore -->
           <div class="card-elevated" style="display:flex;flex-direction:column;gap:8px;">
-            <div style="font-size:13px;font-weight:800;">💾 Backup &amp; Data Contoh</div>
+            <div style="font-size:13px;font-weight:800;">💾 Backup &amp; Reset Data</div>
             <div class="form-row-2">
               <button class="btn btn-xs btn-surface" onclick="exportBackupJson()">⬇ Export JSON</button>
               <label class="btn btn-xs btn-surface" style="cursor:pointer;">
@@ -3705,7 +3729,7 @@
                 <input type="file" accept=".json" style="display:none;" onchange="importBackupJson(event)" />
               </label>
             </div>
-            <button class="btn btn-xs btn-danger" onclick="openResetConfirmModal()">↺ Reset Data Contoh</button>
+            <button class="btn btn-xs btn-danger" onclick="openResetConfirmModal()">🗑️ Kosongkan Semua Data Lokal</button>
           </div>
         </div>
       `);
@@ -3786,15 +3810,15 @@
     function openResetConfirmModal() {
       openModal(`
         <div class="modal-head">
-          <h3 class="modal-title">Reset ke Data Contoh?</h3>
+          <h3 class="modal-title">Kosongkan Semua Data Lokal?</h3>
           <button class="icon-btn" style="width:32px;height:32px;" onclick="closeModal()">✕</button>
         </div>
         <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:16px;">
-          Semua data lokal saat ini akan diganti dengan data contoh DailyHub v2.0 (termasuk rutinitas Desember, tabungan Rp 210.000, dan wishlist contoh).
+          Semua tugas, utang, rutinitas, wishlist, dan riwayat tabungan lokal akan dikosongkan. Pengaturan URL Google Sheets tetap tersimpan.
         </p>
         <div class="form-row-2">
           <button class="btn btn-surface" onclick="openSettingsModal()">Batal</button>
-          <button class="btn btn-danger" onclick="confirmResetStarterData()">Ya, Reset Data</button>
+          <button class="btn btn-danger" onclick="confirmResetStarterData()">Ya, Kosongkan</button>
         </div>
       `);
     }
@@ -3804,7 +3828,7 @@
       saveData(true);
       closeModal();
       renderApp();
-      showToast('Data berhasil direset ke data contoh!', 'success');
+      showToast('Semua data lokal berhasil dikosongkan!', 'success');
     }
 
     // =====================================================================
